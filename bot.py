@@ -110,6 +110,19 @@ today_channels={}
 async def daily_prep():
     fixtures = get_today_matches()
     guild=bot.get_guild(GUILD_ID)
+
+    for m_id in today_channels.keys():
+        channel=bot.get_channel(today_channels[m_id])
+        if channel:
+            try:
+                await channel.delete()
+            except Exception as e:
+                print(f"Error deleting channel {channel.name}: {e}")
+    today_channels.clear()
+    already_reported_goals.clear()
+
+
+
     if fixtures:
         for fixture in fixtures:
             m_id=fixture['fixture']['id']
@@ -133,7 +146,27 @@ async def check_live_matches():
                         team = event['team']['name']
                         scorer = event['player']['name']
                         time_elapsed = event['time']['elapsed']
-                        message = f"GOAL! {team} - {scorer} ({time_elapsed}')"
+                        message = f"⚽︎GOAL! {team} - {scorer} ({time_elapsed}')"
+                        channel = bot.get_channel(channel_id)
+                        await channel.send(message)
+                        already_reported_goals.add(time_elapsed)
+                    if event['type'] == 'Card':
+                        team = event['team']['name']
+                        player = event['player']['name']
+                        time_elapsed = event['time']['elapsed']
+                        if event['detail']=='Red Card':
+                            message = f"🟥 RED CARD! {team} - {player} ({time_elapsed}')"
+                        elif event['detail']=='Yellow Card':
+                            message = f"🟨 YELLOW CARD! {team} - {player} ({time_elapsed}')"
+                        channel = bot.get_channel(channel_id)
+                        await channel.send(message)
+                        already_reported_goals.add(time_elapsed)
+                    if event['type'] == 'Substitution':
+                        team = event['team']['name']
+                        player_out = event['assist']['name'] if event['assist'] else 'Unknown'
+                        player_in = event['player']['name']
+                        time_elapsed = event['time']['elapsed']
+                        message = f"🔄 SUBSTITUTION! {team} - {player_out} OUT, {player_in} IN ({time_elapsed}')"
                         channel = bot.get_channel(channel_id)
                         await channel.send(message)
                         already_reported_goals.add(time_elapsed)
@@ -141,6 +174,9 @@ async def check_live_matches():
                     continue
         else:   
             print(f"Nie udało się pobrać wydarzeń dla meczu {match_id}.")
+
+
+
 
 
 
